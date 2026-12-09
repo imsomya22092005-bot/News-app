@@ -7,95 +7,85 @@ function NewsItem({ article, index }) {
   );
 
   const [isSaved, setIsSaved] = useState(() => {
-  const savedArticles = JSON.parse(
-    localStorage.getItem("savedArticles") || "[]"
-  );
-
-  return savedArticles.some(
-    (saved) => saved.url === article.url
-  );
-});
-
-  const text = `${article.title || ""} ${
-  article.description || ""
-}`;
-
-const wordCount = text.trim().split(/\s+/).length;
-
-const readingTime = Math.max(
-  1,
-  Math.ceil(wordCount / 200)
-);
-
- const saveArticle = (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-
-  const savedArticles = JSON.parse(
-    localStorage.getItem("savedArticles") || "[]"
-  );
-
-  const alreadySaved = savedArticles.some(
-    (saved) => saved.url === article.url
-  );
-
-  if (alreadySaved) {
-    const updatedArticles = savedArticles.filter(
-      (saved) => saved.url !== article.url
+    const savedArticles = JSON.parse(
+      localStorage.getItem("savedArticles") || "[]"
     );
 
-    localStorage.setItem(
-      "savedArticles",
-      JSON.stringify(updatedArticles)
+    return savedArticles.some(
+      (saved) => saved.url === article.url
+    );
+  });
+
+  const text = `${article.title || ""} ${article.description || ""}`;
+  const wordCount = text.trim().split(/\\s+/).length;
+  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+
+  const saveArticle = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const savedArticles = JSON.parse(
+      localStorage.getItem("savedArticles") || "[]"
     );
 
-    setIsSaved(false);
-  } else {
-    savedArticles.push(article);
-
-    localStorage.setItem(
-      "savedArticles",
-      JSON.stringify(savedArticles)
+    const alreadySaved = savedArticles.some(
+      (saved) => saved.url === article.url
     );
 
-    setIsSaved(true);
-  }
-};
+    if (alreadySaved) {
+      const updatedArticles = savedArticles.filter(
+        (saved) => saved.url !== article.url
+      );
+
+      localStorage.setItem(
+        "savedArticles",
+        JSON.stringify(updatedArticles)
+      );
+
+      setIsSaved(false);
+    } else {
+      savedArticles.push(article);
+
+      localStorage.setItem(
+        "savedArticles",
+        JSON.stringify(savedArticles)
+      );
+
+      setIsSaved(true);
+    }
+  };
 
   return (
     <article className="news-card">
-
       {/* ARTICLE IMAGE */}
       <div className="news-card-image">
-  <Link
-    to={`/news/${articleId}`}
-    state={{ article }}
-    className="news-image-link"
-  >
-    {article.urlToImage ? (
-      <img
-        src={article.urlToImage}
-        alt={article.title}
-      />
-    ) : (
-      <div className="image-placeholder">
-        NO IMAGE
-      </div>
-    )}
-  </Link>
+        <Link
+          to={`/news/${articleId}`}
+          state={{ article }}
+          className="news-image-link"
+        >
+          {article.urlToImage ? (
+            <img
+              src={article.urlToImage}
+              alt={article.title}
+            />
+          ) : (
+            <div className="image-placeholder">
+              NO IMAGE
+            </div>
+          )}
+        </Link>
 
-  <button
-  className={`save-story ${
-    isSaved ? "saved" : ""
-  }`}
-  onClick={saveArticle}
-  aria-label={
-    isSaved ? "Remove saved story" : "Save story"
-  }
->
-  {isSaved ? "♥" : "♡"}
-</button>
-</div>
+        <button
+          className={`save-story ${isSaved ? "saved" : ""}`}
+          onClick={saveArticle}
+          aria-label={
+            isSaved ? "Remove saved story" : "Save story"
+          }
+        >
+          {isSaved ? "♥" : "♡"}
+        </button>
+      </div>
 
       {/* ARTICLE CONTENT */}
       <div className="news-card-content">
@@ -114,7 +104,6 @@ const readingTime = Math.max(
           <Link
             to={`/news/${articleId}`}
             state={{ article }}
-            onClick={saveArticle}
           >
             {article.title}
           </Link>
@@ -129,25 +118,25 @@ const readingTime = Math.max(
         {/* FOOTER */}
         <div className="news-card-footer">
           <span>
-  {article.publishedAt
-    ? new Date(
-        article.publishedAt
-      ).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "Date unavailable"}
+            {article.publishedAt
+              ? new Date(article.publishedAt).toLocaleDateString(
+                  "en-GB",
+                  {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  }
+                )
+              : "Date unavailable"}
 
-  {" · "}
+            {" · "}
 
-  {readingTime} min read
-</span>
+            {readingTime} min read
+          </span>
 
           <Link
             to={`/news/${articleId}`}
             state={{ article }}
-            onClick={saveArticle}
             className="read-more"
           >
             Read story →
