@@ -97,7 +97,12 @@ function Home() {
   }, [category]);
 
   useEffect(() => {
-    if (!categoryChangeRef.current || loading || error) {
+    if (
+      !categoryChangeRef.current ||
+      categoryLoadingRef.current ||
+      loading ||
+      error
+    ) {
       return;
     }
 
