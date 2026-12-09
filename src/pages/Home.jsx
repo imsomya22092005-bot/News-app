@@ -1,4 +1,4 @@
-import { useEffect, useState,useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import NewsList from "../components/NewsList";
 import newsApi from "../services/newsApi";
@@ -23,92 +23,99 @@ function Home() {
      GET CATEGORY NEWS
   ========================= */
 
- useEffect(() => {
-  getNews(category);
-
-  const refreshTimer = setInterval(() => {
-    getNews(category, true);
-  }, 5 * 60 * 1000);
-
-  return () => clearInterval(refreshTimer);
-}, [category]);
-
-const firstCategoryRender = useRef(true);
-
-useEffect(() => {
-  if (firstCategoryRender.current) {
-    firstCategoryRender.current = false;
-  } else {
-    categoryChangeRef.current = true;
-  }
-}, [category]);
-
-useEffect(() => {
-  if (
-    !categoryChangeRef.current ||
-    loading ||
-    error
-  ) {
-    return;
-  }
-
-  const timer = setTimeout(() => {
-    document
-      .getElementById("latest")
-      ?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-
-    categoryChangeRef.current = false;
-  }, 100);
-
-  return () => clearTimeout(timer);
-}, [category, loading, error]);
-
-
-  const getNews = async (
-  selectedCategory,
-  backgroundRefresh = false
-) => {
-  if (!backgroundRefresh) {
-    setLoading(true);
-  }
+  const getNews = useCallback(async (
+    selectedCategory,
+    backgroundRefresh = false,
+    signal
+  ) => {
+    if (!backgroundRefresh) {
+      setLoading(true);
+    }
 
     try {
       setError("");
 
       const response = await newsApi.get("", {
-  params: {
-    endpoint: "top-headlines",
-    country: "us",
-    category: selectedCategory,
-    pageSize: 10,
-  },
-});
+        params: {
+          endpoint: "top-headlines",
+          country: "us",
+          category: selectedCategory,
+          pageSize: 10,
+        },
+        signal,
+      });
 
-      setNews(response.data.articles || []);
-    } catch (error) {
-      console.error(
-        "Error fetching news:",
-        error
+      if (signal?.aborted) return;
+
+      setNews(
+        Array.isArray(response.data?.articles)
+          ? response.data.articles
+          : []
       );
+    } catch (requestError) {
+      if (signal?.aborted) return;
 
-      setError(
-        "We couldn't load the latest stories. Please try again."
-      );
+      console.error("Error fetching news:", requestError);
 
-      setNews([]);
+      if (!backgroundRefresh) {
+        setError("We couldn't load the latest stories. Please try again.");
+        setNews([]);
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    getNews(category, false, controller.signal);
+
+    const refreshTimer = setInterval(() => {
+      getNews(category, true, controller.signal);
+    }, 5 * 60 * 1000);
+
+    return () => {
+      controller.abort();
+      clearInterval(refreshTimer);
+    };
+  }, [category, getNews]);
+
+  const firstCategoryRender = useRef(true);
+  const categoryChangeRef = useRef(false);
+
+  useEffect(() => {
+    if (firstCategoryRender.current) {
+      firstCategoryRender.current = false;
+    } else {
+      categoryChangeRef.current = true;
+    }
+  }, [category]);
+
+  useEffect(() => {
+    if (!categoryChangeRef.current || loading || error) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      document.getElementById("latest")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+
+      categoryChangeRef.current = false;
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [category, loading, error]);
 
   /* =========================
      SEARCH NEWS
   ========================= */
 
-  const searchNews = async (query) => {
+  const searchNews = useCallback(async (query, signal) => {
     if (!query.trim()) {
       setSearchResults([]);
       return;
@@ -119,33 +126,35 @@ useEffect(() => {
       setError("");
 
       const response = await newsApi.get("", {
-  params: {
-    endpoint: "everything",
-    q: query,
-    language: "en",
-    sortBy: "publishedAt",
-    pageSize: 10,
-  },
-});
+        params: {
+          endpoint: "everything",
+          q: query,
+          language: "en",
+          sortBy: "publishedAt",
+          pageSize: 10,
+        },
+        signal,
+      });
+
+      if (signal?.aborted) return;
 
       setSearchResults(
-        response.data.articles || []
+        Array.isArray(response.data?.articles)
+          ? response.data.articles
+          : []
       );
-    } catch (error) {
-      console.error(
-        "Error searching news:",
-        error
-      );
+    } catch (requestError) {
+      if (signal?.aborted) return;
 
-      setError(
-        "We couldn't search the newsroom. Please try again."
-      );
-
+      console.error("Error searching news:", requestError);
+      setError("We couldn't search the newsroom. Please try again.");
       setSearchResults([]);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
 
   /* =========================
      SEARCH DEBOUNCE
@@ -159,12 +168,16 @@ useEffect(() => {
       return;
     }
 
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      searchNews(query);
+      searchNews(query, controller.signal);
     }, 600);
 
-    return () => clearTimeout(timer);
-  }, [search]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search, searchNews]);
 
   /* =========================
      WORLD REGION SEARCH
@@ -636,6 +649,21 @@ useEffect(() => {
     article: displayedNews[0],
   }}
   className="featured-image"
+  onClick={() => {
+    const featuredArticle = displayedNews[0];
+    const featuredId = encodeURIComponent(
+      featuredArticle.url || featuredArticle.title
+    );
+
+    try {
+      sessionStorage.setItem(
+        `article-${featuredId}`,
+        JSON.stringify(featuredArticle)
+      );
+    } catch (storageError) {
+      console.error("Could not save article for this session:", storageError);
+    }
+  }}
 >
 
               {displayedNews[0].urlToImage ? (
