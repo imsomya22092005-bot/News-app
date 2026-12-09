@@ -24,17 +24,24 @@ function Header() {
   const [menuOpen, setMenuOpen] =
     useState(false);
 
-    const [darkMode, setDarkMode] = useState(
-  localStorage.getItem("theme") !== "light"
-);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem("theme") !== "light";
+    } catch (error) {
+      console.warn("Theme preference is unavailable:", error);
+      return true;
+    }
+  });
 
-useEffect(() => {
-  document.body.classList.toggle("light-theme", !darkMode);
-  localStorage.setItem(
-    "theme",
-    darkMode ? "dark" : "light"
-  );
-}, [darkMode]);
+  useEffect(() => {
+    document.body.classList.toggle("light-theme", !darkMode);
+
+    try {
+      localStorage.setItem("theme", darkMode ? "dark" : "light");
+    } catch (error) {
+      console.warn("Could not save theme preference:", error);
+    }
+  }, [darkMode]);
 
   /* =========================
      LIVE DATE & TIME
@@ -77,6 +84,17 @@ useEffect(() => {
   const closeMenu = () => {
     setMenuOpen(false);
   };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   return (
     <header className="site-header">
@@ -258,7 +276,8 @@ useEffect(() => {
 <button
   className="theme-toggle"
   onClick={() => setDarkMode(!darkMode)}
-  aria-label="Toggle theme"
+  aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+  aria-pressed={darkMode}
 >
   {darkMode ? "☀️" : "🌙"}
 </button>
@@ -274,6 +293,7 @@ useEffect(() => {
           }
           aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}
+          aria-controls="mobile-navigation"
         >
 
           <span></span>
@@ -290,6 +310,7 @@ useEffect(() => {
       ========================= */}
 
       <div
+        id="mobile-navigation"
         className={
           menuOpen
             ? "mobile-menu open"
