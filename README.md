@@ -100,17 +100,28 @@ news-app/
 
    Add a `NEWS_API_KEY` environment variable in your local development/deployment environment. For Vercel, add it under the project's Environment Variables settings. Do not commit your API key or a real `.env` file.
 
-4. Start the development server:
+4. Start the app locally with the Vercel development server so the `/api/news` serverless function is available:
+
+   Install the Vercel CLI if it is not already installed:
 
    ```bash
-   npm run dev
+   npm install -g vercel
    ```
+
+   Then run:
+
+   ```bash
+   vercel dev
+   ```
+
+   The Vite command `npm run dev` starts the frontend only; it does not run the `api/news.js` serverless function. Use `vercel dev` when testing news requests locally.
 
 ### Available Scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start the Vite development server |
+| `npm run dev` | Start the Vite frontend development server (without the Vercel API function) |
+| `vercel dev` | Run the frontend and the `/api/news` serverless function locally |
 | `npm run build` | Build the production app |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run ESLint |
