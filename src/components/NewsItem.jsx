@@ -7,13 +7,21 @@ function NewsItem({ article, index }) {
   );
 
   const [isSaved, setIsSaved] = useState(() => {
-    const savedArticles = JSON.parse(
-      localStorage.getItem("savedArticles") || "[]"
-    );
+    try {
+      const storedArticles = JSON.parse(
+        localStorage.getItem("savedArticles") || "[]"
+      );
+      const savedArticles = Array.isArray(storedArticles)
+        ? storedArticles
+        : [];
 
-    return savedArticles.some(
-      (saved) => saved.url === article.url
-    );
+      return savedArticles.some(
+        (saved) => saved?.url === article.url
+      );
+    } catch (error) {
+      console.error("Could not read saved stories:", error);
+      return false;
+    }
   });
 
   const text = `${article.title || ""} ${article.description || ""}`;
@@ -24,9 +32,18 @@ function NewsItem({ article, index }) {
     e.preventDefault();
     e.stopPropagation();
 
-    const savedArticles = JSON.parse(
-      localStorage.getItem("savedArticles") || "[]"
-    );
+    let savedArticles = [];
+
+    try {
+      const storedArticles = JSON.parse(
+        localStorage.getItem("savedArticles") || "[]"
+      );
+      savedArticles = Array.isArray(storedArticles)
+        ? storedArticles
+        : [];
+    } catch (error) {
+      console.error("Could not read saved stories:", error);
+    }
 
     const alreadySaved = savedArticles.some(
       (saved) => saved.url === article.url
