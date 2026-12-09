@@ -32,7 +32,6 @@ function Home() {
   ) => {
     if (!backgroundRefresh) {
       categoryLoadingRef.current = true;
-      setLoading(true);
     }
 
     try {
@@ -162,6 +161,17 @@ function Home() {
     }
   }, []);
 
+  const handleSearchChange = (value) => {
+    setSearch(value);
+
+    if (!value.trim()) {
+      searchLoadingRef.current = false;
+      setSearchResults([]);
+      setError("");
+      setLoading(categoryLoadingRef.current);
+    }
+  };
+
   /* =========================
      SEARCH DEBOUNCE
   ========================= */
@@ -170,10 +180,6 @@ function Home() {
     const query = search.trim();
 
     if (!query) {
-      searchLoadingRef.current = false;
-      setSearchResults([]);
-      setError("");
-      setLoading(categoryLoadingRef.current);
       return;
     }
 
@@ -575,7 +581,7 @@ function Home() {
             placeholder="Search headlines, topics..."
             value={search}
             onChange={(e) => {
-              setSearch(e.target.value);
+              handleSearchChange(e.target.value);
             }}
           />
 
@@ -583,8 +589,7 @@ function Home() {
             <button
               className="clear-search"
               onClick={() => {
-                setSearch("");
-                setSearchResults([]);
+                handleSearchChange("");
               }}
               aria-label="Clear search"
             >
@@ -620,8 +625,7 @@ function Home() {
               }
               onClick={() => {
 
-                setSearch("");
-                setSearchResults([]);
+                handleSearchChange("");
 
                 setSearchParams({
                   category: item.value,
