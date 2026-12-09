@@ -18,6 +18,8 @@ function Home() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const categoryLoadingRef = useRef(true);
+  const searchLoadingRef = useRef(false);
 
   /* =========================
      GET CATEGORY NEWS
@@ -29,6 +31,7 @@ function Home() {
     signal
   ) => {
     if (!backgroundRefresh) {
+      categoryLoadingRef.current = true;
       setLoading(true);
     }
 
@@ -62,8 +65,9 @@ function Home() {
         setNews([]);
       }
     } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
+      if (!signal?.aborted && !backgroundRefresh) {
+        categoryLoadingRef.current = false;
+        setLoading(searchLoadingRef.current);
       }
     }
   }, []);
@@ -121,6 +125,8 @@ function Home() {
       return;
     }
 
+    searchLoadingRef.current = true;
+
     try {
       setLoading(true);
       setError("");
@@ -151,7 +157,8 @@ function Home() {
       setSearchResults([]);
     } finally {
       if (!signal?.aborted) {
-        setLoading(false);
+        searchLoadingRef.current = false;
+        setLoading(categoryLoadingRef.current);
       }
     }
   }, []);
@@ -164,7 +171,10 @@ function Home() {
     const query = search.trim();
 
     if (!query) {
+      searchLoadingRef.current = false;
       setSearchResults([]);
+      setError("");
+      setLoading(categoryLoadingRef.current);
       return;
     }
 
