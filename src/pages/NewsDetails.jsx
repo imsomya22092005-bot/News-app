@@ -12,22 +12,37 @@ function NewsDetails() {
   const articleFromState =
     location.state?.article;
 
-  // Try to get the same article from sessionStorage
-  const savedArticle = sessionStorage.getItem(
-    `article-${id}`
-  );
-
+  // Recover the article after a page refresh or direct route revisit.
   let savedArticleData = null;
 
   try {
-    savedArticleData = savedArticle
-      ? JSON.parse(savedArticle)
-      : null;
+    const possibleIds = new Set([id]);
+
+    try {
+      possibleIds.add(decodeURIComponent(id));
+    } catch {
+      // Keep the original route parameter when it is not URI-encoded.
+    }
+
+    for (const possibleId of possibleIds) {
+      const storageKeys = [
+        `article-${possibleId}`,
+        `article-${encodeURIComponent(possibleId)}`,
+      ];
+
+      for (const storageKey of storageKeys) {
+        const storedArticle = sessionStorage.getItem(storageKey);
+
+        if (storedArticle) {
+          savedArticleData = JSON.parse(storedArticle);
+          break;
+        }
+      }
+
+      if (savedArticleData) break;
+    }
   } catch (error) {
-    console.error(
-      "Could not read saved article:",
-      error
-    );
+    console.error("Could not read saved article:", error);
   }
 
   // Use clicked article first,
