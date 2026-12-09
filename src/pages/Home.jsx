@@ -72,14 +72,16 @@ function Home() {
 
   useEffect(() => {
     const controller = new AbortController();
-
-    getNews(category, false, controller.signal);
+    const initialFetchTimer = setTimeout(() => {
+      getNews(category, false, controller.signal);
+    }, 0);
 
     const refreshTimer = setInterval(() => {
       getNews(category, true, controller.signal);
     }, 5 * 60 * 1000);
 
     return () => {
+      clearTimeout(initialFetchTimer);
       controller.abort();
       clearInterval(refreshTimer);
     };
