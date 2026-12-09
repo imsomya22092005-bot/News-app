@@ -88,7 +88,6 @@ function Home() {
   }, [category, getNews]);
 
   const firstCategoryRender = useRef(true);
-  const categoryChangeRef = useRef(false);
 
   useEffect(() => {
     if (firstCategoryRender.current) {
