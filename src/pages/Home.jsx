@@ -35,8 +35,6 @@ function Home() {
     }
 
     try {
-      setError("");
-
       const response = await newsApi.get("", {
         params: {
           endpoint: "top-headlines",
@@ -49,6 +47,7 @@ function Home() {
 
       if (signal?.aborted) return;
 
+      setError("");
       setNews(
         Array.isArray(response.data?.articles)
           ? response.data.articles
