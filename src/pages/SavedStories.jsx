@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 function getSavedArticles() {
@@ -7,77 +7,87 @@ function getSavedArticles() {
       localStorage.getItem("savedArticles") || "[]"
     );
 
-    return Array.isArray(storedArticles) ? storedArticles : [];
+    return Array.isArray(storedArticles)
+      ? storedArticles.filter((article) => article && typeof article === "object")
+      : [];
   } catch (error) {
     console.error("Could not read saved stories:", error);
     return [];
   }
 }
 
+function persistSavedArticles(articles) {
+  try {
+    localStorage.setItem("savedArticles", JSON.stringify(articles));
+    return true;
+  } catch (error) {
+    console.error("Could not update saved stories:", error);
+    return false;
+  }
+}
+
+function getArticleKey(article) {
+  return article.url || `${article.title || "untitled"}-${article.publishedAt || ""}`;
+}
+
+function rememberArticle(article) {
+  const articleId = encodeURIComponent(
+    article.url || article.title || getArticleKey(article)
+  );
+
+  try {
+    sessionStorage.setItem(`article-${articleId}`, JSON.stringify(article));
+  } catch (error) {
+    console.error("Could not save article for this session:", error);
+  }
+}
+
 function SavedStories() {
-  const [savedStories, setSavedStories] = useState([]);
+  const [savedStories, setSavedStories] = useState(getSavedArticles);
 
-  useEffect(() => {
-    setSavedStories(getSavedArticles());
-  }, []);
-
-  const removeStory = (url) => {
+  const removeStory = (articleToRemove) => {
     const updatedStories = savedStories.filter(
-      (story) => story.url !== url
+      (story) => getArticleKey(story) !== getArticleKey(articleToRemove)
     );
 
-    localStorage.setItem(
-      "savedArticles",
-      JSON.stringify(updatedStories)
-    );
-
-    setSavedStories(updatedStories);
+    if (persistSavedArticles(updatedStories)) {
+      setSavedStories(updatedStories);
+    }
   };
 
   return (
     <main className="saved-page">
       <div className="saved-header">
         <span className="eyebrow">YOUR COLLECTION</span>
-
         <h1>
           SAVED <span>STORIES</span>
         </h1>
-
-        <p>
-          Stories you saved to read later.
-        </p>
+        <p>Stories you saved to read later.</p>
       </div>
 
       {savedStories.length === 0 ? (
         <div className="empty-saved">
           <div className="empty-icon">♡</div>
-
           <h2>No saved stories yet</h2>
-
-          <p>
-            Save a story and it will appear here.
-          </p>
-
+          <p>Save a story and it will appear here.</p>
           <Link to="/" className="back-home">
             Explore stories →
           </Link>
         </div>
       ) : (
         <div className="saved-grid">
-          {savedStories.map((article, index) => {
+          {savedStories.map((article) => {
             const articleId = encodeURIComponent(
-              article.url || `${article.title}-${index}`
+              article.url || article.title || getArticleKey(article)
             );
 
             return (
-              <article
-                className="saved-card"
-                key={article.url || index}
-              >
+              <article className="saved-card" key={getArticleKey(article)}>
                 {article.urlToImage ? (
                   <img
                     src={article.urlToImage}
-                    alt={article.title}
+                    alt={article.title || "Saved news story"}
+                    loading="lazy"
                   />
                 ) : (
                   <div className="saved-image-placeholder">
@@ -94,8 +104,9 @@ function SavedStories() {
                     <Link
                       to={`/news/${articleId}`}
                       state={{ article }}
+                      onClick={() => rememberArticle(article)}
                     >
-                      {article.title}
+                      {article.title || "Untitled story"}
                     </Link>
                   </h2>
 
@@ -107,20 +118,21 @@ function SavedStories() {
                   <div className="saved-card-footer">
                     <span>
                       {article.publishedAt
-                        ? new Date(
-                            article.publishedAt
-                          ).toLocaleDateString("en-GB", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })
+                        ? new Date(article.publishedAt).toLocaleDateString(
+                            "en-GB",
+                            {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            }
+                          )
                         : "Date unavailable"}
                     </span>
 
                     <button
-                      onClick={() =>
-                        removeStory(article.url)
-                      }
+                      type="button"
+                      onClick={() => removeStory(article)}
+                      aria-label={`Remove ${article.title || "story"} from saved stories`}
                     >
                       Remove ♥
                     </button>
