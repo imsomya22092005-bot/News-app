@@ -1,15 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+function getSavedArticles() {
+  try {
+    const storedArticles = JSON.parse(
+      localStorage.getItem("savedArticles") || "[]"
+    );
+
+    return Array.isArray(storedArticles) ? storedArticles : [];
+  } catch (error) {
+    console.error("Could not read saved stories:", error);
+    return [];
+  }
+}
+
 function SavedStories() {
   const [savedStories, setSavedStories] = useState([]);
 
   useEffect(() => {
-    const stories = JSON.parse(
-      localStorage.getItem("savedArticles") || "[]"
-    );
-
-    setSavedStories(stories);
+    setSavedStories(getSavedArticles());
   }, []);
 
   const removeStory = (url) => {
