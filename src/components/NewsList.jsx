@@ -5,7 +5,10 @@ function NewsList({ news }) {
     <div className="news-grid">
       {news.map((article, index) => (
         <NewsItem
-          key={index}
+          key={
+            article.url ||
+            `${article.title || "story"}-${article.publishedAt || index}`
+          }
           article={article}
           index={index}
         />
