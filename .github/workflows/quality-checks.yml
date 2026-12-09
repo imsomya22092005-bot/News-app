@@ -30,9 +30,11 @@ jobs:
         run: npm ci
 
       - name: Apply compatible dependency security fixes
+        if: github.event_name == 'push'
         run: npm audit fix
 
       - name: Reinstall updated dependencies
+        if: github.event_name == 'push'
         run: npm ci
 
       - name: Report dependency vulnerabilities
