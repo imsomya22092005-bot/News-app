@@ -1,90 +1,94 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-function NewsItem({ article, index }) {
-  const articleId = encodeURIComponent(
-    article.url || `${article.title}-${index}`
-  );
-
-  const [isSaved, setIsSaved] = useState(() => {
-    try {
-      const storedArticles = JSON.parse(
-        localStorage.getItem("savedArticles") || "[]"
-      );
-      const savedArticles = Array.isArray(storedArticles)
-        ? storedArticles
-        : [];
-
-      return savedArticles.some(
-        (saved) => saved?.url === article.url
-      );
-    } catch (error) {
-      console.error("Could not read saved stories:", error);
-      return false;
-    }
-  });
-
-  const text = `${article.title || ""} ${article.description || ""}`;
-  const wordCount = text.trim().split(/\\s+/).length;
-  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
-
-  const saveArticle = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    let savedArticles = [];
-
-    try {
-      const storedArticles = JSON.parse(
-        localStorage.getItem("savedArticles") || "[]"
-      );
-      savedArticles = Array.isArray(storedArticles)
-        ? storedArticles
-        : [];
-    } catch (error) {
-      console.error("Could not read saved stories:", error);
-    }
-
-    const alreadySaved = savedArticles.some(
-      (saved) => saved.url === article.url
+function readSavedArticles() {
+  try {
+    const storedArticles = JSON.parse(
+      localStorage.getItem("savedArticles") || "[]"
     );
 
-    if (alreadySaved) {
-      const updatedArticles = savedArticles.filter(
-        (saved) => saved.url !== article.url
+    return Array.isArray(storedArticles)
+      ? storedArticles.filter((article) => article && typeof article === "object")
+      : [];
+  } catch (error) {
+    console.error("Could not read saved stories:", error);
+    return [];
+  }
+}
+
+function getArticleKey(article) {
+  return article.url || `${article.title || "untitled"}-${article.publishedAt || ""}`;
+}
+
+function writeSavedArticles(articles) {
+  try {
+    localStorage.setItem("savedArticles", JSON.stringify(articles));
+    return true;
+  } catch (error) {
+    console.error("Could not update saved stories:", error);
+    return false;
+  }
+}
+
+function NewsItem({ article, index }) {
+  const articleId = encodeURIComponent(
+    article.url || article.title || `story-${index}`
+  );
+
+  const [isSaved, setIsSaved] = useState(() =>
+    readSavedArticles().some(
+      (saved) => getArticleKey(saved) === getArticleKey(article)
+    )
+  );
+
+  const text = `${article.title || ""} ${article.description || ""}`.trim();
+  const wordCount = text ? text.split(/\s+/).length : 0;
+  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+
+  const rememberArticle = () => {
+    try {
+      sessionStorage.setItem(
+        `article-${articleId}`,
+        JSON.stringify(article)
       );
+    } catch (error) {
+      console.error("Could not save article for this session:", error);
+    }
+  };
 
-      localStorage.setItem(
-        "savedArticles",
-        JSON.stringify(updatedArticles)
-      );
+  const saveArticle = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
 
-      setIsSaved(false);
-    } else {
-      savedArticles.push(article);
+    const savedArticles = readSavedArticles();
+    const articleKey = getArticleKey(article);
+    const alreadySaved = savedArticles.some(
+      (saved) => getArticleKey(saved) === articleKey
+    );
 
-      localStorage.setItem(
-        "savedArticles",
-        JSON.stringify(savedArticles)
-      );
+    const updatedArticles = alreadySaved
+      ? savedArticles.filter((saved) => getArticleKey(saved) !== articleKey)
+      : [...savedArticles, article];
 
-      setIsSaved(true);
+    if (writeSavedArticles(updatedArticles)) {
+      setIsSaved(!alreadySaved);
     }
   };
 
   return (
     <article className="news-card">
-      {/* ARTICLE IMAGE */}
       <div className="news-card-image">
         <Link
           to={`/news/${articleId}`}
           state={{ article }}
           className="news-image-link"
+          onClick={rememberArticle}
         >
           {article.urlToImage ? (
             <img
               src={article.urlToImage}
-              alt={article.title}
+              alt={article.title || "News story"}
+              loading="lazy"
             />
           ) : (
             <div className="image-placeholder">
@@ -94,45 +98,41 @@ function NewsItem({ article, index }) {
         </Link>
 
         <button
+          type="button"
           className={`save-story ${isSaved ? "saved" : ""}`}
           onClick={saveArticle}
-          aria-label={
-            isSaved ? "Remove saved story" : "Save story"
-          }
+          aria-label={isSaved ? "Remove saved story" : "Save story"}
+          aria-pressed={isSaved}
         >
           {isSaved ? "♥" : "♡"}
         </button>
       </div>
 
-      {/* ARTICLE CONTENT */}
       <div className="news-card-content">
         <div className="card-top">
           <span className="article-source">
             {article.source?.name || "NEWS"}
           </span>
-
           <span className="card-number">
             {String(index + 1).padStart(2, "0")}
           </span>
         </div>
 
-        {/* TITLE */}
         <h2>
           <Link
             to={`/news/${articleId}`}
             state={{ article }}
+            onClick={rememberArticle}
           >
-            {article.title}
+            {article.title || "Untitled story"}
           </Link>
         </h2>
 
-        {/* DESCRIPTION */}
         <p>
           {article.description ||
             "Read the complete story for more details."}
         </p>
 
-        {/* FOOTER */}
         <div className="news-card-footer">
           <span>
             {article.publishedAt
@@ -145,9 +145,7 @@ function NewsItem({ article, index }) {
                   }
                 )
               : "Date unavailable"}
-
             {" · "}
-
             {readingTime} min read
           </span>
 
@@ -155,6 +153,7 @@ function NewsItem({ article, index }) {
             to={`/news/${articleId}`}
             state={{ article }}
             className="read-more"
+            onClick={rememberArticle}
           >
             Read story →
           </Link>
